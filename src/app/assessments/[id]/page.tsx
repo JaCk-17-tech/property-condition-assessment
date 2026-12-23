@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Camera, Compass, MapPin, Mountain } from "lucide-react";
+import { ArrowLeft, Compass, MapPin, Mountain } from "lucide-react";
+import { ASSESSMENT_CONFIG } from "@/lib/config/assessment";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  PhotoUploadPanel,
+  type PhotoGridItem,
+} from "@/components/upload/photo-upload-panel";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -41,6 +46,31 @@ async function AssessmentDetailContent({
 
   if (!assessment) {
     notFound();
+  }
+
+  const { data: photoRows } = await supabase
+    .from("assessment_photos")
+    .select("id, storage_path, original_filename, size_bytes, analysis_status")
+    .eq("assessment_id", assessment.id)
+    .order("created_at", { ascending: true });
+
+  const initialPhotos: PhotoGridItem[] = [];
+  if (photoRows && photoRows.length > 0) {
+    const paths = photoRows.map((p) => p.storage_path);
+    const { data: signedList } = await supabase.storage
+      .from(ASSESSMENT_CONFIG.STORAGE_BUCKET)
+      .createSignedUrls(paths, ASSESSMENT_CONFIG.SIGNED_URL_TTL_SECONDS);
+
+    const signedByPath = new Map(
+      (signedList ?? []).map((entry) => [entry.path, entry.signedUrl])
+    );
+
+    for (const row of photoRows) {
+      initialPhotos.push({
+        ...row,
+        signedUrl: signedByPath.get(row.storage_path) ?? null,
+      });
+    }
   }
 
   return (
@@ -100,20 +130,10 @@ async function AssessmentDetailContent({
         </CardContent>
       </Card>
 
-      <Card className="border-dashed border-border bg-white shadow-xs">
-        <CardContent className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
-            <Camera className="h-6 w-6 text-[var(--gold)]" />
-          </span>
-          <h2 className="text-xl font-semibold text-primary">
-            Step 02 · Photo Upload (Phase 5)
-          </h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Location is confirmed and saved. Browser-compressed direct upload to
-            private Supabase Storage will be added in Phase 5.
-          </p>
-        </CardContent>
-      </Card>
+      <PhotoUploadPanel
+        assessmentId={assessment.id}
+        initialPhotos={initialPhotos}
+      />
     </div>
   );
 }
