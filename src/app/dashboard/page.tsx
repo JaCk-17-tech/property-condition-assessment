@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList, MapPin, Plus } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -59,15 +61,16 @@ async function DashboardContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              disabled
-              title="Location & assessment creation arrives in Phase 4"
-              className="min-h-11 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground"
+            <Link
+              href="/assessments/new"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "min-h-11 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              )}
             >
               <Plus className="mr-2 h-4 w-4" />
-              New Assessment (Phase 4)
-            </Button>
+              New Assessment
+            </Link>
             <SignOutButton />
           </div>
         </CardHeader>
@@ -97,25 +100,27 @@ async function DashboardContent() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((item) => (
-            <Card key={item.id} className="border-border/90 bg-white shadow-xs">
-              <CardHeader className="gap-2 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-lg font-semibold text-primary">
-                    {item.title}
-                  </CardTitle>
-                  <Badge
-                    variant="outline"
-                    className="rounded-full px-2.5 py-0.5 text-xs capitalize"
-                  >
-                    {item.status.replace("_", " ")}
-                  </Badge>
-                </div>
-                <CardDescription className="flex items-center gap-1.5 text-xs">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
-                  <span>{item.formatted_address ?? "Address pending"}</span>
-                </CardDescription>
-              </CardHeader>
-            </Card>
+            <Link key={item.id} href={`/assessments/${item.id}`}>
+              <Card className="h-full border-border/90 bg-white shadow-xs transition-shadow hover:shadow-md">
+                <CardHeader className="gap-2 p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-lg font-semibold text-primary">
+                      {item.title}
+                    </CardTitle>
+                    <Badge
+                      variant="outline"
+                      className="rounded-full px-2.5 py-0.5 text-xs capitalize"
+                    >
+                      {item.status.replace("_", " ")}
+                    </Badge>
+                  </div>
+                  <CardDescription className="flex items-center gap-1.5 text-xs">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
+                    <span>{item.formatted_address ?? "Address pending"}</span>
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
           ))}
         </div>
       )}
