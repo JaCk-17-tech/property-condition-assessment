@@ -4,7 +4,7 @@ import { createServerSupabaseClient, getSupabaseConfig } from "@/lib/supabase/se
 export async function GET() {
   const timestamp = new Date().toISOString();
   const { url, anonKey, isConfigured } = getSupabaseConfig();
-  const supabase = createServerSupabaseClient();
+  const supabase = await createServerSupabaseClient();
 
   if (!isConfigured || !url || !anonKey || !supabase) {
     return NextResponse.json(

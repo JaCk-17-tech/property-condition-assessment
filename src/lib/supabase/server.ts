@@ -1,4 +1,6 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 
 export function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -7,19 +9,32 @@ export function getSupabaseConfig() {
 }
 
 /**
- * Creates a stateless server-side Supabase client using the public anon key.
+ * Creates a cookie-aware server-side Supabase client for Server Components and Route Handlers.
  * Returns null when environment variables are not yet configured.
  */
-export function createServerSupabaseClient(): SupabaseClient | null {
+export async function createServerSupabaseClient(): Promise<SupabaseClient | null> {
   const { url, anonKey, isConfigured } = getSupabaseConfig();
   if (!isConfigured || !url || !anonKey) {
     return null;
   }
 
-  return createClient(url, anonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
+  const cookieStore = await cookies();
+
+  return createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          );
+        } catch {
+          // Called from a Server Component where mutating cookies is not allowed;
+          // proxy.ts refreshes the session cookie on incoming requests.
+        }
+      },
     },
   });
 }

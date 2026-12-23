@@ -35,6 +35,12 @@ export function SiteHeader() {
             Confidence &amp; Audit
           </a>
           <Link
+            href="/dashboard"
+            className="transition-colors hover:text-primary"
+          >
+            Dashboard
+          </Link>
+          <Link
             href="/api/health"
             className="transition-colors hover:text-primary"
           >
@@ -43,15 +49,15 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
-            href="#workflow"
+          <Link
+            href="/login"
             className={cn(
               buttonVariants({ size: "lg" }),
               "min-h-11 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             )}
           >
-            Explore Workflow
-          </a>
+            Sign In
+          </Link>
         </div>
       </div>
     </header>
