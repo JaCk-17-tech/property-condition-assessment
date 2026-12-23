@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import {
   AlertCircle,
   CheckCircle2,
@@ -90,6 +90,11 @@ export function ReviewReportPanel({
   });
 
   const { fields } = useFieldArray({
+    control: form.control,
+    name: "fields",
+  });
+
+  const watchedFields = useWatch({
     control: form.control,
     name: "fields",
   });
@@ -319,7 +324,7 @@ export function ReviewReportPanel({
           >
             <div className="grid gap-4 md:grid-cols-2">
               {fields.map((field, index) => {
-                const currentVal = form.watch(`fields.${index}.value`);
+                const currentVal = watchedFields?.[index]?.value ?? field.value;
                 const isUnknown = currentVal.trim().toLowerCase() === "unknown";
                 const isLow =
                   !isUnknown && field.confidence < LOW_CONFIDENCE_THRESHOLD;

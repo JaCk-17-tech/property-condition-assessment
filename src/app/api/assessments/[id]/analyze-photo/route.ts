@@ -125,7 +125,7 @@ export async function POST(
     // Attempt analysis with 1 retry if JSON parsing or Zod validation fails.
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         config: {
           responseMimeType: "application/json",
           temperature: 0.2,
