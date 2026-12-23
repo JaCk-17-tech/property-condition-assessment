@@ -13,6 +13,8 @@ import {
   type AnalysisPhotoSummary,
   type AssessmentFieldRow,
 } from "@/components/analysis/ai-analysis-panel";
+import { ReviewReportPanel } from "@/components/review/review-report-panel";
+import type { ExportAuditItem } from "@/lib/export/report-export";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -44,7 +46,7 @@ async function AssessmentDetailContent({
   const { data: assessment } = await supabase
     .from("assessments")
     .select(
-      "id, title, formatted_address, latitude, longitude, elevation_meters, street_view_available, status, created_at"
+      "id, title, formatted_address, latitude, longitude, elevation_meters, street_view_available, status, approved_at, created_at"
     )
     .eq("id", id)
     .single();
@@ -67,6 +69,14 @@ async function AssessmentDetailContent({
       "field_key, section, value, confidence, source_photo_ids, source_type, needs_verification"
     )
     .eq("assessment_id", assessment.id);
+
+  const { data: auditRows } = await supabase
+    .from("assessment_audit_log")
+    .select(
+      "id, record_type, field_key, previous_value, new_value, source_type, created_at"
+    )
+    .eq("assessment_id", assessment.id)
+    .order("created_at", { ascending: false });
 
   const initialPhotos: PhotoGridItem[] = [];
   const analysisPhotos: AnalysisPhotoSummary[] = [];
@@ -102,6 +112,8 @@ async function AssessmentDetailContent({
     ...f,
     confidence: Number(f.confidence),
   }));
+
+  const initialAuditLog: ExportAuditItem[] = auditRows ?? [];
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
@@ -169,6 +181,12 @@ async function AssessmentDetailContent({
         assessmentId={assessment.id}
         initialPhotos={analysisPhotos}
         initialFields={initialFields}
+      />
+
+      <ReviewReportPanel
+        assessment={assessment}
+        initialFields={initialFields}
+        initialAuditLog={initialAuditLog}
       />
     </div>
   );
