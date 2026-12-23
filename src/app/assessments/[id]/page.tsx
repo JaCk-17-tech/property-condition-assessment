@@ -8,6 +8,11 @@ import {
   PhotoUploadPanel,
   type PhotoGridItem,
 } from "@/components/upload/photo-upload-panel";
+import {
+  AiAnalysisPanel,
+  type AnalysisPhotoSummary,
+  type AssessmentFieldRow,
+} from "@/components/analysis/ai-analysis-panel";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -50,11 +55,21 @@ async function AssessmentDetailContent({
 
   const { data: photoRows } = await supabase
     .from("assessment_photos")
-    .select("id, storage_path, original_filename, size_bytes, analysis_status")
+    .select(
+      "id, storage_path, original_filename, size_bytes, analysis_status, error_message"
+    )
     .eq("assessment_id", assessment.id)
     .order("created_at", { ascending: true });
 
+  const { data: fieldRows } = await supabase
+    .from("assessment_fields")
+    .select(
+      "field_key, section, value, confidence, source_photo_ids, source_type, needs_verification"
+    )
+    .eq("assessment_id", assessment.id);
+
   const initialPhotos: PhotoGridItem[] = [];
+  const analysisPhotos: AnalysisPhotoSummary[] = [];
   if (photoRows && photoRows.length > 0) {
     const paths = photoRows.map((p) => p.storage_path);
     const { data: signedList } = await supabase.storage
@@ -67,11 +82,26 @@ async function AssessmentDetailContent({
 
     for (const row of photoRows) {
       initialPhotos.push({
-        ...row,
+        id: row.id,
+        storage_path: row.storage_path,
+        original_filename: row.original_filename,
+        size_bytes: row.size_bytes,
+        analysis_status: row.analysis_status,
         signedUrl: signedByPath.get(row.storage_path) ?? null,
+      });
+      analysisPhotos.push({
+        id: row.id,
+        original_filename: row.original_filename,
+        analysis_status: row.analysis_status,
+        error_message: row.error_message,
       });
     }
   }
+
+  const initialFields: AssessmentFieldRow[] = (fieldRows ?? []).map((f) => ({
+    ...f,
+    confidence: Number(f.confidence),
+  }));
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
@@ -133,6 +163,12 @@ async function AssessmentDetailContent({
       <PhotoUploadPanel
         assessmentId={assessment.id}
         initialPhotos={initialPhotos}
+      />
+
+      <AiAnalysisPanel
+        assessmentId={assessment.id}
+        initialPhotos={analysisPhotos}
+        initialFields={initialFields}
       />
     </div>
   );
